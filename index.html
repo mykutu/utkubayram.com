@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Utku Bayram</title>
+<meta name="description" content="Utku Bayram — kişisel site / personal site" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07080c;
+    --fg:#f2f4f8;
+    --muted:#9aa3b2;
+    --card:rgba(255,255,255,.045);
+    --card-brd:rgba(255,255,255,.10);
+    --card-hover:rgba(255,255,255,.08);
+    --accent:#7c8cff;
+    --accent-2:#c084fc;
+    --ring:rgba(124,140,255,.5);
+    --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    min-height:100%;
+    background:var(--bg);
+    color:var(--fg);
+    font-family:var(--font);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    display:flex;flex-direction:column;
+    overflow-x:hidden;
+  }
+
+  /* ambient gradient glow */
+  .glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .glow::before,.glow::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+  .glow::before{
+    width:60vw;height:60vw;left:-10vw;top:-15vw;
+    background:radial-gradient(circle at 30% 30%,#4f46e5,transparent 70%);
+  }
+  .glow::after{
+    width:55vw;height:55vw;right:-12vw;bottom:-18vw;
+    background:radial-gradient(circle at 70% 70%,#a855f7,transparent 70%);
+    opacity:.42;
+  }
+  .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;
+    background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);
+    background-size:3px 3px;mix-blend-mode:overlay;}
+
+  /* top bar */
+  .topbar{position:relative;z-index:3;display:flex;justify-content:flex-end;padding:22px 26px}
+  .lang{display:inline-flex;background:var(--card);border:1px solid var(--card-brd);
+    border-radius:999px;padding:3px;backdrop-filter:blur(10px)}
+  .lang button{border:0;background:transparent;color:var(--muted);font-family:inherit;
+    font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer;
+    transition:.2s}
+  .lang button.active{background:#fff;color:#0b0c12}
+  .lang button:not(.active):hover{color:var(--fg)}
+
+  main{position:relative;z-index:3;flex:1 0 auto;display:flex;align-items:center;
+    justify-content:center;padding:24px 20px 60px}
+  .card{width:100%;max-width:520px;text-align:center;
+    animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+  .avatar{
+    width:96px;height:96px;margin:0 auto 26px;border-radius:50%;
+    display:grid;place-items:center;
+    font-size:34px;font-weight:700;letter-spacing:.02em;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    box-shadow:0 10px 40px -12px var(--ring),inset 0 0 0 1px rgba(255,255,255,.15);
+  }
+
+  h1{margin:0;font-size:clamp(34px,8vw,52px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+  .tagline{margin:14px 0 0;color:var(--muted);font-size:clamp(15px,4vw,18px);font-weight:500}
+  .tagline .accent{
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    font-weight:600;
+  }
+
+  .links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:38px}
+  .links a{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:12px 18px;border-radius:14px;
+    background:var(--card);border:1px solid var(--card-brd);
+    color:var(--fg);font-size:14.5px;font-weight:600;
+    text-decoration:none;backdrop-filter:blur(10px);
+    transition:transform .16s ease,border-color .16s ease,background .16s ease;
+  }
+  .links a:hover{transform:translateY(-2px);background:var(--card-hover);border-color:var(--ring)}
+  .links a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .links a svg{width:18px;height:18px;flex:none}
+
+  footer{position:relative;z-index:3;flex-shrink:0;text-align:center;
+    color:var(--muted);font-size:13px;padding:20px;line-height:1.7}
+  footer .version{display:block;margin-top:4px;font-size:11.5px;
+    color:rgba(154,163,178,.55);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+
+  [data-en]{display:none}
+  html[data-lang="en"] [data-tr]{display:none}
+  html[data-lang="en"] [data-en]{display:inline}
+
+  @media (max-width:420px){
+    .links a{flex:1 1 40%;justify-content:center}
+  }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="grain"></div>
+
+  <div class="topbar">
+    <div class="lang" role="group" aria-label="language">
+      <button id="btn-tr" class="active" onclick="setLang('tr')">TR</button>
+      <button id="btn-en" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+
+  <main>
+    <div class="card">
+      <div class="avatar" aria-hidden="true">UB</div>
+      <h1>Utku Bayram</h1>
+      <p class="tagline">
+        <span data-tr><span class="accent">Makine Mühendisi</span></span>
+        <span data-en><span class="accent">Mechanical Engineer</span></span>
+      </p>
+    </div>
+  </main>
+
+  <footer>
+    © <span id="year"></span> Utku Bayram
+    <span class="version" title="sürüm">v2026.09.05.21.25</span>
+  </footer>
+
+<script>
+  function setLang(lang){
+    var r=document.documentElement;
+    r.setAttribute('data-lang',lang);
+    r.setAttribute('lang',lang);
+    document.getElementById('btn-tr').classList.toggle('active',lang==='tr');
+    document.getElementById('btn-en').classList.toggle('active',lang==='en');
+    try{localStorage.setItem('lang',lang);}catch(e){}
+  }
+  document.getElementById('year').textContent=new Date().getFullYear();
+  var saved='tr';try{saved=localStorage.getItem('lang')||'tr';}catch(e){}
+  setLang(saved);
+</script>
+</body>
+</html>
