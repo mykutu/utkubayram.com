@@ -1,0 +1,19 @@
+# utkubayram.com — kanonik adres + HTTPS yönlendirmeleri
+# Kanonik adres: https://utkubayram.com (www'suz)
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 1) www.utkubayram.com -> utkubayram.com (www'yu kaldır, https'e taşı)
+    RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+    RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+    # 2) http -> https (proxy arkasında döngü olmaması için X-Forwarded-Proto de kontrol edilir)
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# Varsayılan dizin dosyası ve karakter kodlaması
+DirectoryIndex index.html
+AddDefaultCharset UTF-8
