@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fener Adaları matematik</title>
+<meta name="description" content="2. ve 3. sınıflar için oyunlaştırılmış matematik uygulaması.">
+<meta name="version" content="2026.12.22.21.12">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#0f8f96,#07383f);--shal:light-dark(#5fd0c8,#12626a);--card:light-dark(#fff,#0d4a52);--ink:light-dark(#06343a,#eafaf7);--soft:light-dark(#dff5f2,#0a3c44);--line:light-dark(#9ed8d3,#2b7a82);--coral:light-dark(#d93a4a,#ff7a84);--on:light-dark(#fff,#2a0509);--lemon:#ffe26a;--sand:light-dark(#ffe9b8,#c9ad76);--leaf:light-dark(#3f9f57,#2c7a43);--good:light-dark(#c9f2cf,#1c6244)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@supports not (color:light-dark(#000,#fff)){:root{--sea:#0f8f96;--shal:#5fd0c8;--card:#fff;--ink:#06343a;--soft:#dff5f2;--line:#9ed8d3;--coral:#d93a4a;--on:#fff;--lemon:#ffe26a;--sand:#ffe9b8;--leaf:#3f9f57;--good:#c9f2cf}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--ink);font:18px/1.5 Andika,Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Grandstander,Andika,sans-serif;line-height:1.1;margin:0}
+button{font:700 17px/1.2 Andika,Verdana,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;min-height:48px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:4px solid var(--lemon);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--coral);border-color:var(--coral);color:var(--on);font-size:20px;padding:14px 24px}
+.wrap{max-width:1080px;margin:auto;padding:14px 16px 40px}
+.panel{background:var(--card);border-radius:24px;padding:clamp(16px,3vw,30px);max-width:760px;margin:auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.mid{justify-content:center}
+.top{display:flex;gap:8px;align-items:center;color:#fff;margin-bottom:10px}.top b{font:800 24px Grandstander,sans-serif;margin-right:auto}
+.top button{background:none;border-color:#fff8;color:#fff;padding:8px 12px}
+svg{max-width:100%;height:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* harita */
+.hero{display:grid;grid-template-columns:minmax(130px,230px) minmax(0,1fr);gap:18px;align-items:center;color:#fff;padding:4px 0 18px}
+.hero h1{font-size:clamp(30px,5.4vw,50px);font-weight:800}.hero p{margin:8px 0 14px;max-width:46ch}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px;list-style:none;margin:0;padding:0}
+.map button{width:100%;height:100%;background:none;border:0;color:#fff;padding:4px;border-radius:20px;display:block}
+.map button:hover{background:#ffffff1c}.map li:nth-child(even){transform:translateY(16px)}
+.map svg{display:block;width:100%}.map small{display:block;font-weight:400;font-size:14px}
+.week{display:flex;gap:6px;align-items:center;font-size:15px;margin-top:12px}.week i{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #fff}.week i.on{background:var(--lemon);border-color:var(--lemon)}
+/* soru */
+.prog{display:flex;gap:5px;flex:1}.prog i{height:12px;flex:1;border-radius:6px;background:#ffffff40}.prog i.on{background:var(--lemon)}
+.q{font-size:clamp(20px,3vw,24px);margin:0 0 14px}.exp{font:800 clamp(32px,7vw,48px)/1.1 Grandstander,sans-serif;text-align:center;margin:10px 0 14px}
+.mod{display:flex;justify-content:center;margin:10px 0;overflow-x:auto}.mod>svg{flex:0 1 auto}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.opts button{font-size:20px;min-height:62px}.opts button.sel{border-color:var(--coral);background:var(--soft)}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:440px;margin:10px auto}.pad button{font-size:22px;padding:8px 0}
+.ansbox{display:inline-block;min-width:110px;border:3px solid var(--coral);border-radius:14px;padding:6px 14px;font:800 32px/1.2 Grandstander,sans-serif;text-align:center;background:var(--card)}.ansbox.off{border-color:var(--line)}
+.fb{border-radius:18px;padding:14px 16px;margin-top:14px;background:var(--soft)}.fb.ok{background:var(--good)}.fb p{margin:4px 0}
+.chain{display:flex;flex-direction:column;align-items:center;gap:2px;font:600 22px Grandstander,sans-serif;opacity:.85}
+.tag{display:inline-block;background:var(--lemon);color:#3b2f00;border-radius:10px;padding:3px 10px;font-size:15px;font-weight:700;margin-bottom:8px}
+.blk{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;justify-content:center;min-height:62px}
+.bar{display:flex;width:min(100%,520px);border:3px solid var(--ink);border-radius:8px;overflow:hidden}.bar span{padding:12px 4px;text-align:center;border-right:2px solid var(--ink);background:var(--shal);color:#06343a;font-weight:700}.bar span:last-child{border:0}.bar span.u{background:var(--lemon)}
+.cell{width:46px;min-height:46px;height:46px;padding:0;border-radius:6px}.cell.on{background:var(--coral)}.cell.fix{background:var(--sea);opacity:1}
+.sgrid{display:grid;gap:3px;justify-content:center}
+.plate{border-radius:50%;width:104px;height:104px;padding:6px;font-size:24px;border-width:4px}
+.note{border-radius:6px;background:var(--shal);color:#06343a}.coin{border-radius:50%;width:64px;height:64px;padding:0;background:var(--lemon);color:#3b2f00;font-size:15px}
+input[type=range]{display:block;height:48px;appearance:none;-webkit-appearance:none;background:none;margin-top:0}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:var(--shal)}input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:var(--shal)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-11px;border-radius:50% 50% 50% 0;rotate:135deg;background:var(--coral);border:3px solid var(--ink)}input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--coral);border:3px solid var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:320px;margin:auto}.opts.t3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+input[type=text],textarea{font:16px Andika,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;width:100%}
+/* defter + ebeveyn */
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}.book div{background:var(--soft);border-radius:18px;padding:12px;font-size:16px}.book svg{height:92px;display:block;margin:auto}
+.par{font-size:16px;max-width:900px}.par h3{margin:26px 0 8px;font-size:22px}.par a{color:inherit;text-underline-offset:3px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.facts{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;max-width:480px;font-size:14px;text-align:center}.facts span{padding:7px 0;border-radius:5px;background:var(--soft)}.facts .h{background:none;font-weight:700}.facts .k{background:var(--leaf);color:#fff}.facts .z{background:var(--lemon);color:#3b2f00}
+ol.onc{padding-left:0;list-style:none;counter-reset:o;display:grid;gap:12px}.onc>li{background:var(--soft);border-radius:18px;padding:14px 16px}.onc p{margin:4px 0}.onc button{margin-top:8px;min-height:44px}
+summary{cursor:pointer;min-height:44px;padding:9px 0}.bec{border-bottom:1px solid var(--line)}.bec summary{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr);gap:12px;align-items:center}.yig{display:flex;gap:2px;height:16px}.yig i{border-radius:4px}.dot{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.seg button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--ink)}
+@media(max-width:560px){body{font-size:17px}.map{grid-template-columns:1fr 1fr}.hero{grid-template-columns:104px minmax(0,1fr);gap:10px}.top button{font-size:15px;padding:6px 9px}.top b{font-size:20px}.cell{width:40px;height:40px;min-height:40px}.plate{width:84px;height:84px}}
+@keyframes bob{50%{transform:translateY(-6px)}}.bob{animation:bob 4s ease-in-out infinite}
+</style></head><body><div id="app" class="wrap"><p style="color:#fff">Deniz haritası açılıyor…</p></div>
+<script src="sorular.js?v=2026.12.22.21.12"></script><script src="ogrenme.js?v=2026.12.22.21.12"></script><script src="oyun.js?v=2026.12.22.21.12"></script></body></html>

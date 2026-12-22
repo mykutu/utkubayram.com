@@ -1,0 +1,153 @@
+# main dalında ada/ klasörü değiştiğinde (ya da elle çalıştırıldığında) Fener Adaları
+# uygulamasını hosting hesabına FTPS ile yükler (rocket-calc deposundaki akışın uyarlaması). Üçüncü taraf action kullanılmaz;
+# yükleme runner'da hazır gelen curl ile yapılır.
+#
+# TEK ZORUNLU AYAR — Settings > Secrets and variables > Actions > Secrets:
+#   FTP_PASSWORD   FTP parolası
+#
+# Diğer ayarların varsayılanı bu dosyada gömülü; değiştirmek isterseniz aynı
+# sayfanın Variables sekmesinden geçersiz kılabilirsiniz:
+#   FTP_HOST           varsayılan: ftp.lihkab.net
+#   FTP_USER           varsayılan: ftpuser@utkubayram.com
+#   FTP_DIR            varsayılan: otomatik bulunur (aşağıya bakın)
+#   FTP_PROTOCOL       ftps (varsayılan) | ftp  — "ftp" parolayı şifresiz gönderir
+#   FTP_INSECURE_TLS   true ise FTPS sertifikası doğrulanmaz (paylaşımlı
+#                      hostinglerde sertifika alan adıyla uyuşmuyorsa);
+#                      bağlantı yine şifrelidir
+#   SITE_URL           varsayılan: https://utkubayram.com/ada
+name: Ada - Canlıya Yükle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ada/**'
+      - '.github/workflows/ada-yukle.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ada-yukle
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: FTPS ile yükle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Sürümü oku
+        id: ver
+        run: |
+          set -euo pipefail
+          ver=$(grep -oP '(?<=<meta name="version" content=")[^"]+' ada/index.html || true)
+          [ -n "$ver" ] || { echo "::error::ada/index.html içinde sürüm bulunamadı"; exit 1; }
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "Yüklenecek sürüm: **v$ver**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dosyaları yükle
+        env:
+          FTP_HOST: ${{ vars.FTP_HOST || 'ftp.lihkab.net' }}
+          FTP_USER: ${{ vars.FTP_USER || 'ftpuser@utkubayram.com' }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ vars.FTP_DIR }}
+          FTP_PROTOCOL: ${{ vars.FTP_PROTOCOL }}
+          FTP_INSECURE_TLS: ${{ vars.FTP_INSECURE_TLS }}
+        run: |
+          set -euo pipefail
+          : "${FTP_PASSWORD:?FTP_PASSWORD secret tanımlı değil}"
+
+          # değişken değerleri büyük/küçük harf duyarsız okunur (TRUE, True, true …)
+          kucult() { printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]'; }
+
+          case "$(kucult "${FTP_PROTOCOL:-ftps}")" in
+            # TLS 1.2 ile sınırlı: GitHub çalıştırıcısındaki OpenSSL 3.5 ile sunucunun FTPS bağlantısı
+            # TLS 1.3'te "SSL_read: length mismatch" hatası veriyor (bağlantı yine şifreli)
+            ftps) opts=(--ssl-reqd --tls-max 1.2) ;;
+            ftp)  opts=(); echo "::warning::FTP_PROTOCOL=ftp — kimlik bilgileri şifrelenmeden gönderiliyor" ;;
+            *)    echo "::error::FTP_PROTOCOL yalnız 'ftps' veya 'ftp' olabilir"; exit 1 ;;
+          esac
+          case "$(kucult "${FTP_INSECURE_TLS:-false}")" in
+            true|1|yes|evet)
+              opts+=(--insecure)
+              echo "::warning::FTPS sertifikası doğrulanmıyor (FTP_INSECURE_TLS ayarlı)" ;;
+          esac
+
+          # kimlik bilgileri komut satırında görünmesin diye netrc kullanılıyor
+          netrc="$(mktemp)"; chmod 600 "$netrc"
+          printf 'machine %s\nlogin %s\npassword %s\n' "$FTP_HOST" "$FTP_USER" "$FTP_PASSWORD" > "$netrc"
+
+          err="$(mktemp)"
+          trap 'rm -f "$netrc" "$err"' EXIT
+
+          # FTP sunucusu ara sıra bağlantıya yanıt vermiyor (20 sn zaman aşımı); curl geçici
+          # hatalarda (zaman aşımı, bağlantı reddi) 10 sn arayla 3 kez daha dener.
+          ftp() { curl --fail --silent --show-error --connect-timeout 20 --max-time 180 \
+                       --retry 3 --retry-delay 10 --retry-connrefused \
+                       --netrc-file "$netrc" "${opts[@]}" "$@"; }
+
+          # Bağlantı denemesi: sertifika doğrulanamıyorsa ne yapılacağını söyle.
+          if ! ftp --list-only "ftp://${FTP_HOST}/" >/dev/null 2>"$err"; then
+            cat "$err" >&2
+            if grep -qiE "SSL certificate problem|certificate verify failed|unable to get local issuer" "$err"; then
+              echo "::error::Sunucunun FTPS sertifikası doğrulanamadı. Sertifika geçerli bir CA'dan değilse Variables sekmesinde FTP_INSECURE_TLS=true tanımlayıp tekrar çalıştırın (bağlantı şifreli kalır, yalnız sertifika doğrulaması atlanır); ya da FTP_HOST olarak sertifikanın düzenlendiği sunucu adını kullanın."
+            fi
+            exit 1
+          fi
+
+          # Hedef dizin: FTP_DIR verilmemişse FTP kökünü listeleyip karar ver.
+          # Hesap public_html'in üstünde açılmışsa /public_html/ada,
+          # doğrudan web kökünde açılmışsa /ada kullanılır.
+          if [ -n "${FTP_DIR:-}" ]; then
+            dir="/${FTP_DIR#/}"; dir="${dir%/}"
+            echo "Hedef (FTP_DIR): $dir"
+          else
+            echo "FTP kökü listeleniyor…"
+            listing="$(ftp --list-only "ftp://${FTP_HOST}/" || true)"
+            echo "$listing" | head -30
+            if printf '%s\n' "$listing" | grep -qx 'public_html'; then
+              dir="/public_html/ada"
+            else
+              dir="/ada"
+            fi
+            echo "Hedef (otomatik): $dir"
+          fi
+
+          # betikler önce, sayfa en son: yarım yüklemede eski sayfa çalışmaya devam eder
+          for f in sorular.js ogrenme.js oyun.js index.html; do
+            echo "→ $dir/$f"
+            ftp --ftp-create-dirs --upload-file "ada/$f" "ftp://${FTP_HOST}${dir}/${f}"
+          done
+          {
+            echo "Sunucu: \`${FTP_HOST}\` ( ${FTP_PROTOCOL:-ftps} )"
+            echo "Hedef dizin: \`${dir}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Canlıdaki sürümü doğrula
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://utkubayram.com/ada' }}
+          VER: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          url="${SITE_URL%/}/index.html"
+          aranan="name=\"version\" content=\"$VER\""
+          # NOT: "curl | grep -q" kullanılmıyor — grep eşleşmede erken çıkınca
+          # curl 23 ile biter ve pipefail bunu hata sanar.
+          for i in 1 2 3; do
+            if govde="$(curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$url")"; then
+              case "$govde" in
+                *"$aranan"*)
+                  echo "✔ Canlıda **v$VER** yayında — ${SITE_URL%/}/" >> "$GITHUB_STEP_SUMMARY"
+                  exit 0 ;;
+              esac
+              echo "Deneme $i: sayfa alındı ama sürüm eşleşmedi"
+            else
+              echo "Deneme $i: $url alınamadı"
+            fi
+            sleep 5
+          done
+          echo "::error::$url adresindeki sürüm v$VER ile eşleşmedi"
+          exit 1
